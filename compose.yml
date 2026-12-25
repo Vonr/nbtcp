@@ -1,0 +1,16 @@
+services:
+  server:
+    image: itzg/minecraft-server:java25
+    stdin_open: false
+    tty: false
+    ports:
+      - "8000:8000"
+    expose:
+      - "25575"
+    environment:
+      VERSION: "26.4.1"
+      TYPE: FABRIC
+      EULA: true
+      JVM_OPTS: "-XX:+UseCompactObjectHeaders"
+    volumes:
+      - ./build/libs/nbtcp-1.0.0.jar:/data/mods/nbtcp.jar

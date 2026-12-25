@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "nbtcp",
+	"version": "${version}",
+	"name": "nbtcp",
+	"description": "Turn the game into a TCP server to parse NBT and SNBT",
+	"authors": [
+		"Qther"
+	],
+	"license": "GPL-3",
+	"icon": "assets/nbtcp/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.example.nbtcp.Nbtcp"
+		]
+	},
+	"mixins": [
+		"nbtcp.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20",
+		"java": ">=25"
+	}
+}

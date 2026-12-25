@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "com.example.nbtcp.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+      "MainMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

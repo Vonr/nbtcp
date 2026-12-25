@@ -1,9 +1,21 @@
 # nbtcp
 
-## Setup
+### Wire Format
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+- Header
+  - Protocol: 1 byte
+    - From: 4 leftmost bits
+      - 0x0: NBT
+      - 0x1: SNBT
+    - To: 4 rightmost bits
+      - 0x0: NBT
+      - 0x1: SNBT
+- Payload: the rest of the packet
+  - If From Protocol is NBT: 
+    - Unnamed tag in binary (e.g. `0a0a 0000 0100 0141 ff00 00`)
+  - If From Protocol is SNBT: 
+    - Any tag in SNBT (e.g. `{test: 127}`)
 
-## License
+### Configuration
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+Configure port with JVM property `-Dnbtcp_port`.

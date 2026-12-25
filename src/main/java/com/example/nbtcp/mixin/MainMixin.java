@@ -77,12 +77,17 @@ public class MainMixin {
                         Nbtcp.LOGGER.info("{} requesting {} -> {} of {} bytes", socket.getInetAddress(), from, to, bytes.length);
 
                         Tag tag;
-                        if (from == Protocol.Snbt) {
-                            var parser = TagParser.create(NbtOps.INSTANCE);
-                            var input = new String(bytes);
-                            tag = parser.parseFully(input);
-                        } else {
-                            tag = NbtIo.readUnnamedTag(ByteStreams.newDataInput(bytes), NbtAccounter.unlimitedHeap());
+                        try {
+                            if (from == Protocol.Snbt) {
+                                var parser = TagParser.create(NbtOps.INSTANCE);
+                                var input = new String(bytes);
+                                tag = parser.parseFully(input);
+                            } else {
+                                tag = NbtIo.readUnnamedTag(ByteStreams.newDataInput(bytes), NbtAccounter.unlimitedHeap());
+                            }
+                        } catch (Exception e) {
+                            Nbtcp.LOGGER.debug("caught exception in parse");
+                            return;
                         }
 
                         if (to == Protocol.Snbt) {

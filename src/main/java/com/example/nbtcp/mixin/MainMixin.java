@@ -91,7 +91,10 @@ public class MainMixin {
                         }
 
                         if (to == Protocol.Snbt) {
-                            out.writeBytes(tag.toString());
+                            var byteOut = ByteStreams.newDataOutput();
+                            byteOut.writeUTF(tag.toString());
+                            var serialized = byteOut.toByteArray();
+                            out.write(serialized, 2, serialized.length - 2);
                         } else {
                             out.writeByte(tag.getId());
                             tag.write(out);

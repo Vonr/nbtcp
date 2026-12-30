@@ -129,7 +129,15 @@ public class MainMixin {
                             }
 
                             var leftLen = in.readInt();
+                            if (leftLen < 0) {
+                                return;
+                            }
+                            
                             var rightLen = in.readInt();
+                            if (rightLen < 0) {
+                                return;
+                            }
+
                             Nbtcp.LOGGER.info("{} requesting comparison of {} bytes of {} and {} bytes of {}", socket.getInetAddress(), leftLen, leftProto, rightLen, rightProto);
 
                             var leftBytes = in.readNBytes(leftLen);

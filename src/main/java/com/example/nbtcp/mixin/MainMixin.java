@@ -52,52 +52,108 @@ public class MainMixin {
                         var in = new DataInputStream(socket.getInputStream());
                         var out = new DataOutputStream(socket.getOutputStream());
 
-                        var protocolByte = in.readByte();
-                        var fromNibble = (byte) ((protocolByte & 0b1111_0000) >> 4);
-                        var toNibble = (byte) (protocolByte & 0b0000_1111);
-                        Protocol from, to;
+                        var action = in.readByte();
 
-                        if (fromNibble == 0) {
-                            from = Protocol.Nbt;
-                        } else if (fromNibble == 1) {
-                            from = Protocol.Snbt;
-                        } else {
-                            return;
-                        }
+                        if (action == 0) {
+                            // Parse
 
-                        if (toNibble == 0) {
-                            to = Protocol.Nbt;
-                        } else if (toNibble == 1) {
-                            to = Protocol.Snbt;
-                        } else {
-                            return;
-                        }
+                            var protocolByte = in.readByte();
+                            var fromNibble = (byte) ((protocolByte & 0b1111_0000) >> 4);
+                            var toNibble = (byte) (protocolByte & 0b0000_1111);
+                            Protocol from, to;
 
-                        var bytes = in.readNBytes(in.available());
-                        Nbtcp.LOGGER.info("{} requesting {} -> {} of {} bytes", socket.getInetAddress(), from, to, bytes.length);
-
-                        Tag tag;
-                        try {
-                            if (from == Protocol.Snbt) {
-                                var parser = TagParser.create(NbtOps.INSTANCE);
-                                var input = new String(bytes);
-                                tag = parser.parseFully(input);
+                            if (fromNibble == 0) {
+                                from = Protocol.Nbt;
+                            } else if (fromNibble == 1) {
+                                from = Protocol.Snbt;
                             } else {
-                                tag = NbtIo.readUnnamedTag(ByteStreams.newDataInput(bytes), NbtAccounter.unlimitedHeap());
+                                return;
                             }
-                        } catch (Exception e) {
-                            Nbtcp.LOGGER.debug("caught exception in parse");
-                            return;
-                        }
 
-                        if (to == Protocol.Snbt) {
-                            var byteOut = ByteStreams.newDataOutput();
-                            byteOut.writeUTF(tag.toString());
-                            var serialized = byteOut.toByteArray();
-                            out.write(serialized, 2, serialized.length - 2);
+                            if (toNibble == 0) {
+                                to = Protocol.Nbt;
+                            } else if (toNibble == 1) {
+                                to = Protocol.Snbt;
+                            } else {
+                                return;
+                            }
+
+                            var len = in.readInt();
+                            if (len <= 0) {
+                                return;
+                            }
+
+                            Nbtcp.LOGGER.info("{} requesting {} -> {} of {} bytes", socket.getInetAddress(), from, to, len);
+
+                            var bytes = in.readNBytes(len);
+
+                            Tag tag;
+                            try {
+                                tag = from.parse(bytes);
+                            } catch (Exception e) {
+                                Nbtcp.LOGGER.debug("caught exception in parse");
+                                return;
+                            }
+
+                            if (to == Protocol.Snbt) {
+                                var byteOut = ByteStreams.newDataOutput();
+                                byteOut.writeUTF(tag.toString());
+                                var serialized = byteOut.toByteArray();
+                                out.write(serialized, 2, serialized.length - 2);
+                            } else {
+                                out.writeByte(tag.getId());
+                                tag.write(out);
+                            }
+                        } else if (action == 1) {
+                            // Compare
+
+                            var protocolByte = in.readByte();
+                            var leftNibble = (byte) ((protocolByte & 0b1111_0000) >> 4);
+                            var rightNibble = (byte) (protocolByte & 0b0000_1111);
+                            Protocol leftProto, rightProto;
+
+                            if (leftNibble == 0) {
+                                leftProto = Protocol.Nbt;
+                            } else if (leftNibble == 1) {
+                                leftProto = Protocol.Snbt;
+                            } else {
+                                return;
+                            }
+
+                            if (rightNibble == 0) {
+                                rightProto = Protocol.Nbt;
+                            } else if (rightNibble == 1) {
+                                rightProto = Protocol.Snbt;
+                            } else {
+                                return;
+                            }
+
+                            var leftLen = in.readInt();
+                            var rightLen = in.readInt();
+                            Nbtcp.LOGGER.info("{} requesting comparison of {} bytes of {} and {} bytes of {}", socket.getInetAddress(), leftLen, leftProto, rightLen, rightProto);
+
+                            var leftBytes = in.readNBytes(leftLen);
+                            Tag left;
+                            try {
+                                left = leftProto.parse(leftBytes);
+                            } catch (Exception e) {
+                                Nbtcp.LOGGER.debug("caught exception while parsing left tag");
+                                return;
+                            }
+
+                            var rightBytes = in.readNBytes(rightLen);
+                            Tag right;
+                            try {
+                                right = rightProto.parse(rightBytes);
+                            } catch (Exception e) {
+                                Nbtcp.LOGGER.debug("caught exception while parsing right tag");
+                                return;
+                            }
+
+                            out.writeBoolean(left.equals(right));
                         } else {
-                            out.writeByte(tag.getId());
-                            tag.write(out);
+                            Nbtcp.LOGGER.debug("{} requested unknown action {}", socket.getInetAddress(), action);
+                            return;
                         }
                     } catch (EOFException ignored) {
                         Nbtcp.LOGGER.debug("received eof");

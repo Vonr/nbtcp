@@ -3,13 +3,8 @@ package com.example.nbtcp.mixin;
 import com.example.nbtcp.Nbtcp;
 import com.example.nbtcp.Protocol;
 import com.google.common.io.ByteStreams;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.TagParser;
 import net.minecraft.server.Main;
-import org.apache.commons.io.charset.CharsetDecoders;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,9 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.EOFException;
-import java.io.IOException;
 import java.net.ServerSocket;
-import java.nio.charset.StandardCharsets;
 
 @Mixin(Main.class)
 public class MainMixin {
@@ -91,7 +84,7 @@ public class MainMixin {
                             try {
                                 tag = from.parse(bytes);
                             } catch (Exception e) {
-                                Nbtcp.LOGGER.debug("caught exception in parse");
+                                Nbtcp.LOGGER.error("caught exception in parse", e);
                                 return;
                             }
 
@@ -164,7 +157,7 @@ public class MainMixin {
                             return;
                         }
                     } catch (EOFException ignored) {
-                        Nbtcp.LOGGER.debug("received eof");
+                        Nbtcp.LOGGER.error("received eof");
                     } catch (Exception e) {
                         Nbtcp.LOGGER.error("caught exception", e);
                     } finally {
